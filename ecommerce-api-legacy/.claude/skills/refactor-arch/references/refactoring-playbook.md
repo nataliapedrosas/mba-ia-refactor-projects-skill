@@ -68,7 +68,7 @@ app.run(host=config.HOST, port=config.PORT, debug=config.DEBUG)
 
 Antes (Node):
 ```javascript
-const config = { dbPass: "senha_super_secreta_prod_123", paymentGatewayKey: "pk_live_123", port: 3000 };
+const config = { dbPass: "EXAMPLE_DB_PASSWORD", paymentGatewayKey: "pk_live_123", port: 3000 };
 ```
 Depois (Node), em `src/config/index.js`:
 ```javascript

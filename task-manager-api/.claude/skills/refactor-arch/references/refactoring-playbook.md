@@ -46,7 +46,7 @@ db.get("SELECT * FROM users WHERE email = ?", [email], cb);
 
 Antes (Python):
 ```python
-app.config["SECRET_KEY"] = "minha-chave-super-secreta-123"
+app.config["SECRET_KEY"] = "EXAMPLE_SECRET_KEY"
 app.run(host="0.0.0.0", port=5000, debug=True)
 ```
 Depois (Python), em `config.py`:
@@ -68,7 +68,7 @@ app.run(host=config.HOST, port=config.PORT, debug=config.DEBUG)
 
 Antes (Node):
 ```javascript
-const config = { dbPass: "senha_super_secreta_prod_123", paymentGatewayKey: "pk_live_123", port: 3000 };
+const config = { dbPass: "EXAMPLE_DB_PASSWORD", paymentGatewayKey: "EXAMPLE_PAYMENT_KEY", port: 3000 };
 ```
 Depois (Node), em `src/config/index.js`:
 ```javascript

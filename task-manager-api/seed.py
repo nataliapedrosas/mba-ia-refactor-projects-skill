@@ -1,11 +1,23 @@
 """Script para popular o banco com dados iniciais"""
+import logging
+import os
+
 from app import app, db
 from models.task import Task
 from models.user import User
 from models.category import Category
 from datetime import datetime, timedelta
 
+logger = logging.getLogger(__name__)
+
 def seed_data():
+    admin_password = os.environ.get('SEED_ADMIN_PASSWORD')
+    user_password = os.environ.get('SEED_USER_PASSWORD')
+    if not admin_password or not user_password:
+        raise RuntimeError('Defina SEED_ADMIN_PASSWORD e SEED_USER_PASSWORD antes de popular o banco.')
+    if len(admin_password) < 12 or len(user_password) < 12:
+        raise ValueError('As senhas de seed devem ter pelo menos 12 caracteres.')
+
     with app.app_context():
 
         Task.query.delete()
@@ -16,21 +28,21 @@ def seed_data():
         u1 = User()
         u1.name = 'João Silva'
         u1.email = 'joao@email.com'
-        u1.set_password('1234')
+        u1.set_password(admin_password)
         u1.role = 'admin'
         db.session.add(u1)
 
         u2 = User()
         u2.name = 'Maria Santos'
         u2.email = 'maria@email.com'
-        u2.set_password('abcd')
+        u2.set_password(user_password)
         u2.role = 'user'
         db.session.add(u2)
 
         u3 = User()
         u3.name = 'Pedro Oliveira'
         u3.email = 'pedro@email.com'
-        u3.set_password('pass')
+        u3.set_password(user_password)
         u3.role = 'manager'
         db.session.add(u3)
 
@@ -90,10 +102,12 @@ def seed_data():
             db.session.add(t)
 
         db.session.commit()
-        print("Seed concluído com sucesso!")
-        print(f"  {User.query.count()} usuários")
-        print(f"  {Category.query.count()} categorias")
-        print(f"  {Task.query.count()} tasks")
+        logger.info(
+            'Seed concluído: usuários=%s categorias=%s tasks=%s',
+            User.query.count(),
+            Category.query.count(),
+            Task.query.count(),
+        )
 
 if __name__ == '__main__':
     seed_data()

@@ -1,6 +1,7 @@
 from flask import jsonify
-from services import health_service
+
+from services.health import status
 
 
 def health_check():
-    return jsonify(health_service.status()), 200
+    return jsonify(status()), 200

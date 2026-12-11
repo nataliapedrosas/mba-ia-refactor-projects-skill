@@ -1,12 +1,12 @@
-# Playbook de RefatoraÃ§Ã£o (Fase 3)
+# Playbook de Refatoração (Fase 3)
 
-Cada padrÃ£o corresponde a um anti-pattern do catÃ¡logo (AP-xx). Aplique **apenas** os padrÃµes dos achados confirmados pelo usuÃ¡rio, um por vez, mantendo o comportamento da API (veja as guidelines, seÃ§Ã£o "Escopo e preservaÃ§Ã£o de comportamento"). Os exemplos mostram Python e Node.js; adapte Ã  stack do projeto.
+Cada padrão corresponde a um anti-pattern do catálogo (AP-xx). Aplique **apenas** os padrões dos achados confirmados pelo usuário, um por vez, mantendo o comportamento da API (veja as guidelines, seção "Escopo e preservação de comportamento"). Os exemplos mostram Python e Node.js; adapte à stack do projeto.
 
 ---
 
 ## PB-01: Consultas parametrizadas (resolve AP-01)
 
-Nunca monte SQL juntando texto. Passe os valores como parÃ¢metros. Nomes de tabela e coluna nÃ£o podem ser parÃ¢metros: use uma lista de valores permitidos.
+Nunca monte SQL juntando texto. Passe os valores como parâmetros. Nomes de tabela e coluna não podem ser parâmetros: use uma lista de valores permitidos.
 
 Antes (Python):
 ```python
@@ -15,7 +15,7 @@ cursor.execute("SELECT * FROM usuarios WHERE email = '" + email + "' AND senha =
 Depois (Python):
 ```python
 cursor.execute("SELECT * FROM usuarios WHERE email = ?", (email,))
-# a senha Ã© verificada depois, comparando o hash (PB-03)
+# a senha é verificada depois, comparando o hash (PB-03)
 ```
 
 Consulta com filtros opcionais:
@@ -42,11 +42,11 @@ db.get("SELECT * FROM users WHERE email = ?", [email], cb);
 
 ---
 
-## PB-02: ConfiguraÃ§Ã£o e segredos por variÃ¡vel de ambiente (resolve AP-02 e AP-09)
+## PB-02: Configuração e segredos por variável de ambiente (resolve AP-02 e AP-09)
 
 Antes (Python):
 ```python
-app.config["SECRET_KEY"] = "EXAMPLE_SECRET_KEY"
+app.config["SECRET_KEY"] = "minha-chave-super-secreta-123"
 app.run(host="0.0.0.0", port=5000, debug=True)
 ```
 Depois (Python), em `config.py`:
@@ -68,7 +68,7 @@ app.run(host=config.HOST, port=config.PORT, debug=config.DEBUG)
 
 Antes (Node):
 ```javascript
-const config = { dbPass: "EXAMPLE_DB_PASSWORD", paymentGatewayKey: "EXAMPLE_PAYMENT_KEY", port: 3000 };
+const config = { dbPass: "EXAMPLE_DB_PASSWORD", paymentGatewayKey: "pk_live_123", port: 3000 };
 ```
 Depois (Node), em `src/config/index.js`:
 ```javascript
@@ -78,7 +78,7 @@ module.exports = {
 };
 ```
 
-Regras: dÃª valores padrÃ£o **apenas de desenvolvimento** para a aplicaÃ§Ã£o subir sem configuraÃ§Ã£o; nunca copie segredos reais para o novo cÃ³digo; crie um arquivo `.env.example` listando os nomes das variÃ¡veis (sem valores reais). Restrinja o CORS Ã s origens necessÃ¡rias quando o projeto indicar quais sÃ£o; se nÃ£o indicar, registre como recomendaÃ§Ã£o.
+Regras: dê valores padrão **apenas de desenvolvimento** para a aplicação subir sem configuração; nunca copie segredos reais para o novo código; crie um arquivo `.env.example` listando os nomes das variáveis (sem valores reais). Restrinja o CORS às origens necessárias quando o projeto indicar quais são; se não indicar, registre como recomendação.
 
 ---
 
@@ -88,7 +88,7 @@ Antes (Python):
 ```python
 self.password = hashlib.md5(pwd.encode()).hexdigest()
 ```
-Depois (Python, sem dependÃªncia nova: o Werkzeug jÃ¡ vem com o Flask):
+Depois (Python, sem dependência nova: o Werkzeug já vem com o Flask):
 ```python
 from werkzeug.security import generate_password_hash, check_password_hash
 
@@ -99,7 +99,7 @@ def check_password(self, pwd):
     return check_password_hash(self.password, pwd)
 ```
 
-Depois (Node, sem dependÃªncia nova, com `crypto`):
+Depois (Node, sem dependência nova, com `crypto`):
 ```javascript
 const crypto = require("crypto");
 
@@ -116,11 +116,11 @@ function verifyPassword(pwd, stored) {
 }
 ```
 
-Regras: remova senhas padrÃ£o ("123456"); atualize os dados de exemplo (seed) para gravar senhas jÃ¡ com hash, assim os logins de exemplo continuam funcionando.
+Regras: remova senhas padrão ("123456"); atualize os dados de exemplo (seed) para gravar senhas já com hash, assim os logins de exemplo continuam funcionando.
 
 ---
 
-## PB-04: SerializaÃ§Ã£o segura e reutilizÃ¡vel (resolve AP-04 e AP-24)
+## PB-04: Serialização segura e reutilizável (resolve AP-04 e AP-24)
 
 Antes:
 ```python
@@ -130,12 +130,12 @@ def to_dict(self):
 Depois:
 ```python
 def to_dict(self):
-    # campos sensÃ­veis (senha, hash) nunca saem na resposta
+    # campos sensíveis (senha, hash) nunca saem na resposta
     return {"id": self.id, "email": self.email, "role": self.role}
 ```
-Reutilize esse mÃ©todo (ou uma funÃ§Ã£o serializadora) em todas as rotas, em vez de montar o dicionÃ¡rio campo a campo em cada funÃ§Ã£o.
+Reutilize esse método (ou uma função serializadora) em todas as rotas, em vez de montar o dicionário campo a campo em cada função.
 
-Antes (endpoint de saÃºde):
+Antes (endpoint de saúde):
 ```python
 return jsonify({"status": "ok", "secret_key": "...", "debug": True, "db_path": "loja.db"})
 ```
@@ -148,7 +148,7 @@ Node:
 ```javascript
 const toPublicUser = ({ pass, ...safe }) => safe; // remove o campo da senha
 ```
-Nunca registre em log nÃºmero de cartÃ£o, senha ou chaves.
+Nunca registre em log número de cartão, senha ou chaves.
 
 ---
 
@@ -166,32 +166,38 @@ def criar_pedido():
 ```
 Depois:
 ```python
-# routes/pedido_routes.py        -> sÃ³ liga URL e controller
+# routes/pedido_routes.py        -> só liga URL e controller
 pedido_bp.add_url_rule("/pedidos", view_func=pedido_controller.criar, methods=["POST"])
 
-# controllers/pedido_controller.py -> sÃ³ HTTP
+# controllers/pedido_controller.py -> só HTTP
 def criar():
     dados = request.get_json()
     resultado = pedido_service.criar_pedido(dados["usuario_id"], dados["itens"])
     return jsonify(resultado), 201
 
-# services/pedido_service.py       -> sÃ³ regra de negÃ³cio
+# services/pedido_service.py       -> só regra de negócio
 def criar_pedido(usuario_id, itens):
     total = calcular_total(itens)
     return pedido_model.inserir(usuario_id, itens, total)
 
-# models/pedido_model.py           -> sÃ³ acesso a dados (SQL parametrizado, PB-01)
+# models/pedido_model.py           -> só acesso a dados (SQL parametrizado, PB-01)
 ```
 
-God Class em Node (`AppManager` que cria banco, rotas e regras): divida em `database/` (conexÃ£o e tabelas), `models/` (consultas), `services/` (regras, ex.: `checkoutService`), `controllers/` (recebe `req`, chama o service e responde) e `routes/` (liga URL e controller).
+God Class em Node (`AppManager` que cria banco, rotas e regras): divida em `database/` (conexão e tabelas), `models/` (consultas), `services/` (regras, ex.: `checkoutService`), `controllers/` (recebe `req`, chama o service e responde) e `routes/` (liga URL e controller).
 
-Estado global (AP-10): troque a variÃ¡vel global de conexÃ£o ou cache por um mÃ³dulo `database` que exporte uma funÃ§Ã£o `get_db()` (ou um objeto Ãºnico criado uma vez e importado), sem `global` solto e sem variÃ¡veis soltas que mudam. Cache sem limite deve ser removido ou limitado.
+Estado global (AP-10): troque a variável global de conexão ou cache por um módulo `database` que exporte uma função `get_db()` (ou um objeto único criado uma vez e importado), sem `global` solto e sem variáveis soltas que mudam. Cache sem limite deve ser removido ou limitado.
 
 ---
 
-## PB-06: AutenticaÃ§Ã£o e autorizaÃ§Ã£o nas rotas sensÃ­veis (resolve AP-03 e AP-08)
+## PB-06: Autenticação e autorização nas rotas sensíveis (resolve AP-03 e AP-08)
 
-Proteja os endpoints **administrativos ou destrutivos** (reset de banco, execuÃ§Ã£o de SQL, exclusÃ£o, relatÃ³rios financeiros) com um token de administrador vindo de variÃ¡vel de ambiente. Se `ADMIN_TOKEN` nÃ£o estiver definido, a rota nega o acesso (seguro por padrÃ£o).
+Proteja os endpoints **administrativos ou destrutivos** (reset de banco, exclusão, relatórios financeiros) com um token de administrador vindo de variável de ambiente. Se `ADMIN_TOKEN` não estiver definido, a rota nega o acesso (seguro por padrão).
+
+**Exceção: endpoints que executam SQL ou comandos arbitrários vindos da requisição (ex.: `/admin/query`) NÃO devem ser protegidos com token. Devem ser ELIMINADOS.** Proteger não resolve, porque quem tiver o token (ou conseguir vazá-lo) continua podendo rodar qualquer SQL no banco. Remova por inteiro:
+1. a rota e o controller que recebem o SQL;
+2. a função que o executa (ex.: `executar_sql` em `database.py`), se nada mais a usa;
+3. toda referência a ela (imports, README, documentação, testes).
+Se houver uma necessidade real por trás do endpoint, registre como recomendação futura criar endpoints específicos com consultas parametrizadas, mas não mantenha o endpoint genérico.
 
 Python:
 ```python
@@ -204,7 +210,7 @@ def require_admin(f):
     def wrapper(*args, **kwargs):
         expected = os.environ.get("ADMIN_TOKEN")
         if not expected or request.headers.get("X-Admin-Token") != expected:
-            return jsonify({"erro": "NÃ£o autorizado"}), 401
+            return jsonify({"erro": "Não autorizado"}), 401
         return f(*args, **kwargs)
     return wrapper
 
@@ -219,21 +225,21 @@ Node:
 function requireAdmin(req, res, next) {
   const expected = process.env.ADMIN_TOKEN;
   if (!expected || req.get("X-Admin-Token") !== expected) {
-    return res.status(401).json({ error: "NÃ£o autorizado" });
+    return res.status(401).json({ error: "Não autorizado" });
   }
   next();
 }
 router.delete("/api/users/:id", requireAdmin, userController.remove);
 ```
 
-Escalada de privilÃ©gio (AP-08): no cadastro pÃºblico, **ignore** o `role`/`is_admin` enviado e use o valor padrÃ£o; alterar papel sÃ³ em rota protegida por `require_admin`.
+Escalada de privilégio (AP-08): no cadastro público, **ignore** o `role`/`is_admin` enviado e use o valor padrão; alterar papel só em rota protegida por `require_admin`.
 ```python
 role = "user"  # antes: role = data.get("role", "user")
 ```
 
-Token de login falso (`'fake-jwt-token-' + id`): se o projeto jÃ¡ tem uma biblioteca de assinatura disponÃ­vel (por exemplo `itsdangerous`, que vem com o Flask), gere um token assinado com ela. Se exigir dependÃªncia nova, registre como recomendaÃ§Ã£o futura.
+Token de login falso (`'fake-jwt-token-' + id`): se o projeto já tem uma biblioteca de assinatura disponível (por exemplo `itsdangerous`, que vem com o Flask), gere um token assinado com ela. Se exigir dependência nova, registre como recomendação futura.
 
-Exigir login em **todas** as rotas muda o contrato da API: registre como recomendaÃ§Ã£o, nÃ£o aplique automaticamente.
+Exigir login em **todas** as rotas muda o contrato da API: registre como recomendação, não aplique automaticamente.
 
 ---
 
@@ -253,12 +259,12 @@ for t in tasks:
     user_name = t.user.name if t.user else None
 ```
 
-Antes (SQL Ã  mÃ£o):
+Antes (SQL à mão):
 ```python
 for pedido in pedidos:
     cursor.execute("SELECT * FROM itens_pedido WHERE pedido_id = ?", (pedido["id"],))
 ```
-Depois (uma consulta com JOIN, agrupando no cÃ³digo):
+Depois (uma consulta com JOIN, agrupando no código):
 ```python
 cursor.execute("""
     SELECT ip.pedido_id, ip.produto_id, ip.quantidade, ip.preco_unitario, pr.nome
@@ -269,13 +275,13 @@ for row in cursor.fetchall():
     itens_por_pedido.setdefault(row["pedido_id"], []).append(dict(row))
 ```
 
-Contagens por registro: use `GROUP BY` com `COUNT(*)` em uma Ãºnica consulta.
+Contagens por registro: use `GROUP BY` com `COUNT(*)` em uma única consulta.
 
 ---
 
-## PB-08: TransaÃ§Ãµes, rollback e integridade (resolve AP-12 e AP-17)
+## PB-08: Transações, rollback e integridade (resolve AP-12 e AP-17)
 
-Valide tudo **antes** de gravar; grave tudo junto e desfaÃ§a se algo falhar.
+Valide tudo **antes** de gravar; grave tudo junto e desfaça se algo falhar.
 
 Antes:
 ```python
@@ -300,7 +306,7 @@ except Exception:
     db.rollback()
     raise
 ```
-Valide tambÃ©m a quantidade (`quantidade > 0`) antes de gravar, e crie usuÃ¡rio e matrÃ­cula **depois** de confirmar o pagamento.
+Valide também a quantidade (`quantidade > 0`) antes de gravar, e crie usuário e matrícula **depois** de confirmar o pagamento.
 
 Node (sqlite3 com `dbRun` do PB-11):
 ```javascript
@@ -314,14 +320,14 @@ try {
 }
 ```
 
-Integridade ao excluir o registro pai: apague (ou cancele) os filhos na mesma transaÃ§Ã£o.
+Integridade ao excluir o registro pai: apague (ou cancele) os filhos na mesma transação.
 ```python
 cursor.execute("DELETE FROM payments WHERE enrollment_id IN (SELECT id FROM enrollments WHERE user_id = ?)", (user_id,))
 cursor.execute("DELETE FROM enrollments WHERE user_id = ?", (user_id,))
 cursor.execute("DELETE FROM users WHERE id = ?", (user_id,))
 db.commit()
 ```
-Se uma aÃ§Ã£o promete efeito (por exemplo, "cancelado: devolver estoque"), faÃ§a o efeito de verdade, dentro da mesma transaÃ§Ã£o.
+Se uma ação promete efeito (por exemplo, "cancelado: devolver estoque"), faça o efeito de verdade, dentro da mesma transação.
 
 ---
 
@@ -363,13 +369,13 @@ app.use((err, req, res, next) => {
   res.status(err.status || 500).json({ error: err.status ? err.message : "Erro interno do servidor" });
 });
 ```
-Regras: capture exceÃ§Ãµes especÃ­ficas (`ValueError`, `KeyError`) quando souber tratar; valide tipo e nulo da entrada antes de usÃ¡-la (resposta 400, nunca 500); sempre verifique o `err` nos callbacks; mantenha o formato de erro que a API jÃ¡ usa e deixe todos os erros no mesmo padrÃ£o.
+Regras: capture exceções específicas (`ValueError`, `KeyError`) quando souber tratar; valide tipo e nulo da entrada antes de usá-la (resposta 400, nunca 500); sempre verifique o `err` nos callbacks; mantenha o formato de erro que a API já usa e deixe todos os erros no mesmo padrão.
 
 ---
 
-## PB-10: Constantes nomeadas e regras em um sÃ³ lugar (resolve AP-13, AP-20 e AP-21)
+## PB-10: Constantes nomeadas e regras em um só lugar (resolve AP-13, AP-20 e AP-21)
 
-Antes (nÃºmeros soltos):
+Antes (números soltos):
 ```python
 if faturamento > 10000:
     desconto = faturamento * 0.1
@@ -389,9 +395,9 @@ def calcular_desconto(faturamento):
     return 0
 ```
 
-Regra copiada em vÃ¡rios lugares (AP-13): use a Ãºnica implementaÃ§Ã£o. Se jÃ¡ existe (por exemplo `Task.is_overdue()` no model), **passe a usÃ¡-la** nas rotas em vez de copiar os `if` aninhados.
+Regra copiada em vários lugares (AP-13): use a única implementação. Se já existe (por exemplo `Task.is_overdue()` no model), **passe a usá-la** nas rotas em vez de copiar os `if` aninhados.
 ```python
-# antes: 4 nÃ­veis de if repetidos em cada rota
+# antes: 4 níveis de if repetidos em cada rota
 task_data["overdue"] = t.is_overdue()
 ```
 
@@ -403,7 +409,7 @@ STATUS_VALIDOS = ("pending", "in_progress", "done", "cancelled")   # definido um
 const PAYMENT_STATUS = Object.freeze({ PAID: "PAID", DENIED: "DENIED" });
 ```
 
-Nomes: renomeie variÃ¡veis curtas para o que representam (`u` -> `userName`, `cc` -> `cardNumber`). Se o nome vem de um campo da API (`usr`, `eml`), **mantenha o campo externo** para nÃ£o quebrar quem consome a API, e use o nome claro dentro do cÃ³digo.
+Nomes: renomeie variáveis curtas para o que representam (`u` -> `userName`, `cc` -> `cardNumber`). Se o nome vem de um campo da API (`usr`, `eml`), **mantenha o campo externo** para não quebrar quem consome a API, e use o nome claro dentro do código.
 
 ---
 
@@ -413,11 +419,11 @@ Antes:
 ```javascript
 db.get("SELECT * FROM courses WHERE id = ?", [id], (err, course) => {
   db.get("SELECT id FROM users WHERE email = ?", [email], (err, user) => {
-    db.run("INSERT INTO enrollments ...", [userId, id], function (err) { /* mais nÃ­veis */ });
+    db.run("INSERT INTO enrollments ...", [userId, id], function (err) { /* mais níveis */ });
   });
 });
 ```
-Depois (funÃ§Ãµes auxiliares que devolvem Promise):
+Depois (funções auxiliares que devolvem Promise):
 ```javascript
 const dbGet = (sql, params = []) => new Promise((resolve, reject) =>
   db.get(sql, params, (err, row) => (err ? reject(err) : resolve(row))));
@@ -429,7 +435,7 @@ const dbRun = (sql, params = []) => new Promise((resolve, reject) =>
 async function checkout(req, res, next) {
   try {
     const course = await dbGet("SELECT * FROM courses WHERE id = ? AND active = 1", [courseId]);
-    if (!course) return res.status(404).json({ error: "Curso nÃ£o encontrado" });
+    if (!course) return res.status(404).json({ error: "Curso não encontrado" });
     const user = await dbGet("SELECT id FROM users WHERE email = ?", [email]);
     // ...
   } catch (err) {
@@ -437,11 +443,11 @@ async function checkout(req, res, next) {
   }
 }
 ```
-Contadores manuais como `pending--` somem: use `await` em sequÃªncia ou `Promise.all` quando as consultas forem independentes, ou, melhor ainda, uma Ãºnica consulta com JOIN (PB-07).
+Contadores manuais como `pending--` somem: use `await` em sequência ou `Promise.all` quando as consultas forem independentes, ou, melhor ainda, uma única consulta com JOIN (PB-07).
 
 ---
 
-## PB-12: PaginaÃ§Ã£o sem quebrar o contrato (resolve AP-15)
+## PB-12: Paginação sem quebrar o contrato (resolve AP-15)
 
 Antes:
 ```python
@@ -453,11 +459,11 @@ page = request.args.get("page", 1, type=int)
 per_page = min(request.args.get("per_page", 100, type=int), 500)
 tasks = Task.query.paginate(page=page, per_page=per_page, error_out=False).items
 ```
-SQL Ã  mÃ£o:
+SQL à mão:
 ```python
 cursor.execute("SELECT * FROM produtos LIMIT ? OFFSET ?", (per_page, (page - 1) * per_page))
 ```
-Regras: mantenha o formato atual da resposta (uma lista continua sendo uma lista); os parÃ¢metros `page` e `per_page` sÃ£o opcionais; escolha um padrÃ£o alto o bastante para nÃ£o alterar o resultado dos dados de exemplo.
+Regras: mantenha o formato atual da resposta (uma lista continua sendo uma lista); os parâmetros `page` e `per_page` são opcionais; escolha um padrão alto o bastante para não alterar o resultado dos dados de exemplo.
 
 ---
 
@@ -476,7 +482,7 @@ logger = logging.getLogger(__name__)
 logger.info("Produto criado: id=%s", produto_id)
 logger.exception("Erro ao criar produto")
 ```
-Depois (Node, sem dependÃªncia nova), em `src/utils/logger.js`:
+Depois (Node, sem dependência nova), em `src/utils/logger.js`:
 ```javascript
 const log = (level, msg, meta = {}) =>
   console.log(JSON.stringify({ level, msg, ...meta, ts: new Date().toISOString() }));
@@ -485,7 +491,7 @@ module.exports = {
   error: (msg, meta) => log("error", msg, meta),
 };
 ```
-Nunca registre dados sensÃ­veis (senha, cartÃ£o, chaves, e-mail completo quando nÃ£o for necessÃ¡rio).
+Nunca registre dados sensíveis (senha, cartão, chaves, e-mail completo quando não for necessário).
 
 ---
 
@@ -499,29 +505,29 @@ user = db.session.get(User, user_id)      # depois
 # datetime.utcnow() (obsoleto no Python 3.12)
 datetime.utcnow()                          # antes
 ```
-AtenÃ§Ã£o: `datetime.now(timezone.utc)` devolve data **com fuso**, e o banco guarda datas **sem fuso**; comparar as duas causa `TypeError`. Para manter o comportamento, crie um auxiliar Ãºnico em `utils/`:
+Atenção: `datetime.now(timezone.utc)` devolve data **com fuso**, e o banco guarda datas **sem fuso**; comparar as duas causa `TypeError`. Para manter o comportamento, crie um auxiliar único em `utils/`:
 ```python
 from datetime import datetime, timezone
 
 def utcnow():
     return datetime.now(timezone.utc).replace(tzinfo=None)   # mesmo valor, sem fuso
 ```
-e use `default=utcnow` nas colunas e `utcnow()` nas comparaÃ§Ãµes.
+e use `default=utcnow` nas colunas e `utcnow()` nas comparações.
 
 ```javascript
 const b = new Buffer(data);       // antes
 const b = Buffer.from(data);      // depois
 ```
-Consulte a tabela "APIs obsoletas" do catÃ¡logo para os demais casos.
+Consulte a tabela "APIs obsoletas" do catálogo para os demais casos.
 
 ---
 
-## PB-15: Limpeza de cÃ³digo morto, imports e dependÃªncias (resolve AP-18 e AP-23)
+## PB-15: Limpeza de código morto, imports e dependências (resolve AP-18 e AP-23)
 
-1. Para cada funÃ§Ã£o, classe, constante ou import suspeito, **busque o nome no projeto todo**. Se nÃ£o houver nenhuma referÃªncia, ele Ã© candidato Ã  remoÃ§Ã£o.
-2. Se o cÃ³digo "morto" contÃ©m a versÃ£o correta de uma regra (por exemplo `Task.is_overdue()` ou validaÃ§Ãµes em `helpers.py`), **passe a usÃ¡-lo** (PB-10) em vez de apagÃ¡-lo.
+1. Para cada função, classe, constante ou import suspeito, **busque o nome no projeto todo**. Se não houver nenhuma referência, ele é candidato à remoção.
+2. Se o código "morto" contém a versão correta de uma regra (por exemplo `Task.is_overdue()` ou validações em `helpers.py`), **passe a usá-lo** (PB-10) em vez de apagá-lo.
 3. Remova imports sem uso (`import json, os, sys, time`).
-4. Remova do `requirements.txt` ou `package.json` sÃ³ os pacotes que a busca confirmar que nunca sÃ£o importados.
+4. Remova do `requirements.txt` ou `package.json` só os pacotes que a busca confirmar que nunca são importados.
 
 Antes:
 ```python

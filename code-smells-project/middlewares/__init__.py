@@ -1,1 +1,1 @@
-
+"""Middlewares compartilhados da aplicação."""

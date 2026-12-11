@@ -46,7 +46,7 @@ db.get("SELECT * FROM users WHERE email = ?", [email], cb);
 
 Antes (Python):
 ```python
-app.config["SECRET_KEY"] = "EXAMPLE_SECRET_KEY"
+app.config["SECRET_KEY"] = "minha-chave-super-secreta-123"
 app.run(host="0.0.0.0", port=5000, debug=True)
 ```
 Depois (Python), em `config.py`:
@@ -68,7 +68,7 @@ app.run(host=config.HOST, port=config.PORT, debug=config.DEBUG)
 
 Antes (Node):
 ```javascript
-const config = { dbPass: "EXAMPLE_DB_PASSWORD", paymentGatewayKey: "EXAMPLE_PAYMENT_KEY", port: 3000 };
+const config = { dbPass: "EXAMPLE_DB_PASSWORD", paymentGatewayKey: "pk_live_123", port: 3000 };
 ```
 Depois (Node), em `src/config/index.js`:
 ```javascript
@@ -191,7 +191,13 @@ Estado global (AP-10): troque a variável global de conexão ou cache por um mó
 
 ## PB-06: Autenticação e autorização nas rotas sensíveis (resolve AP-03 e AP-08)
 
-Proteja os endpoints **administrativos ou destrutivos** (reset de banco, execução de SQL, exclusão, relatórios financeiros) com um token de administrador vindo de variável de ambiente. Se `ADMIN_TOKEN` não estiver definido, a rota nega o acesso (seguro por padrão).
+Proteja os endpoints **administrativos ou destrutivos** (reset de banco, exclusão, relatórios financeiros) com um token de administrador vindo de variável de ambiente. Se `ADMIN_TOKEN` não estiver definido, a rota nega o acesso (seguro por padrão).
+
+**Exceção: endpoints que executam SQL ou comandos arbitrários vindos da requisição (ex.: `/admin/query`) NÃO devem ser protegidos com token. Devem ser ELIMINADOS.** Proteger não resolve, porque quem tiver o token (ou conseguir vazá-lo) continua podendo rodar qualquer SQL no banco. Remova por inteiro:
+1. a rota e o controller que recebem o SQL;
+2. a função que o executa (ex.: `executar_sql` em `database.py`), se nada mais a usa;
+3. toda referência a ela (imports, README, documentação, testes).
+Se houver uma necessidade real por trás do endpoint, registre como recomendação futura criar endpoints específicos com consultas parametrizadas, mas não mantenha o endpoint genérico.
 
 Python:
 ```python

@@ -1,13 +1,15 @@
+import hmac
 from functools import wraps
-from flask import request, jsonify
-import config
+
+from flask import current_app, jsonify, request
 
 
-def require_admin(f):
-    @wraps(f)
-    def wrapper(*args, **kwargs):
-        expected = config.ADMIN_TOKEN
-        if not expected or request.headers.get("X-Admin-Token") != expected:
+def require_admin(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        expected = current_app.config.get("ADMIN_TOKEN")
+        provided = request.headers.get("X-Admin-Token", "")
+        if not expected or not hmac.compare_digest(str(expected), provided):
             return jsonify({"erro": "Não autorizado"}), 401
-        return f(*args, **kwargs)
-    return wrapper
+        return view(*args, **kwargs)
+    return wrapped

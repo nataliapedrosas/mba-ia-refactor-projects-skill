@@ -6,7 +6,7 @@ Neste repositório criei a skill **`refactor-arch`**, que analisa um projeto bac
 
 | Projeto | Stack | Ferramenta usada na execução |
 |---|---|---|
-| `code-smells-project` | Python + Flask + SQLite (API de e-commerce) | Cursor (agente) |
+| `code-smells-project` | Python + Flask + SQLite (API de e-commerce) | Cursor (agente) na 1ª execução; Codex (extensão no Cursor) na reexecução |
 | `ecommerce-api-legacy` | Node.js + Express + SQLite em memória (LMS com checkout) | Codex (extensão no Cursor) |
 | `task-manager-api` | Python + Flask + SQLAlchemy + SQLite (gerenciador de tarefas) | Codex (extensão no Cursor) |
 
@@ -27,8 +27,9 @@ Comecei o desafio com o **Claude Code** instalado, mas, ao fazer login, ele exig
 
 - **Projeto 1 (`code-smells-project`):** executei a skill no **agente do Cursor** (plano Free). A skill ficou em `.claude/skills/refactor-arch/`, que o Cursor reconhece quando a pasta do projeto é aberta como workspace (aparece como `/refactor-arch` no chat). Durante a Fase 3 o Cursor atingiu o **limite de uso do plano gratuito** ("You've hit your usage limit"). Esperei um tempo, mas o limite só seria renovado em **16/12/2026**. Concluí a validação do projeto 1 por fora do agente (testando os endpoints da versão refatorada) e fiz o commit.
 - **Projetos 2 e 3:** como o limite do Cursor continuava ativo e eu não queria pagar para concluir o desafio, instalei o **Codex** (extensão da OpenAI, login com conta gratuita do ChatGPT) **dentro do próprio Cursor** e executei a skill nele.
-- **Adaptação da skill para o Codex:** o Codex procura skills em `.agents/skills/`, e não em `.claude/skills/`. Por isso, nos projetos 2 e 3 a skill existe nas **duas pastas** (`.claude/skills/refactor-arch/` e `.agents/skills/refactor-arch/`). O conteúdo (SKILL.md + 5 arquivos de referência) é o mesmo; só mudou o local, e o `SKILL.md` do Codex tem pequenos ajustes de texto (por exemplo, a regra "nunca modifique a pasta `.claude/`" virou "nunca modifique os arquivos da própria skill").
-- **Exemplos do playbook:** durante a execução nos projetos 2 e 3, troquei no playbook alguns valores de exemplo que pareciam segredos reais (como `pk_live_...`) por placeholders `EXAMPLE_...` (commit `docs: sanitize refactoring playbook example`). A cópia do projeto 1 ainda tem os valores originais.
+- **Adaptação da skill para o Codex:** o Codex procura skills em `.agents/skills/`, e não em `.claude/skills/`. Por isso, nos três projetos a skill existe nas **duas pastas** (`.claude/skills/refactor-arch/` e `.agents/skills/refactor-arch/`). O conteúdo (SKILL.md + 5 arquivos de referência) é o mesmo; só muda o local. Antes da unificação descrita mais abaixo, a cópia do Codex tinha pequenos ajustes de texto (por exemplo, a regra "nunca modifique a pasta `.claude/`" virou "nunca modifique os arquivos da própria skill"); na unificação final, as seis cópias (3 projetos × `.claude` e `.agents`) ficaram idênticas, conferido por hash.
+- **Exemplos do playbook:** durante a execução nos projetos 2 e 3, troquei no playbook alguns valores de exemplo que pareciam segredos reais (como `pk_live_...`) por placeholders `EXAMPLE_...` (commit `docs: sanitize refactoring playbook example`). Na reexecução do projeto 1, a skill foi unificada: as cópias dos três projetos ficaram idênticas, já com esses placeholders.
+- **Reexecução do projeto 1 (retorno da correção):** o retorno apontou que, na primeira execução, o `/admin/query` (CRITICAL) só ganhou o `require_admin` na frente, e a função `executar_sql` continuou executando o SQL recebido. A causa estava na skill: o PB-06 do playbook mandava proteger com token a rota que executa SQL, e a Fase 3 aplicava só parte da recomendação do achado. Corrigi o PB-06 (endpoints que executam SQL ou comandos arbitrários devem ser eliminados) e reforcei a Fase 3 (aplicar a recomendação de cada achado por inteiro e conferir isso na validação). Copiei a skill atualizada para os 3 projetos, voltei o `code-smells-project` ao código original (commit anterior à refatoração) e rodei a skill de novo, agora no Codex, porque o limite do Cursor só renova em 16/12/2026. O novo relatório substituiu o anterior (o antigo continua no histórico do Git), e `/admin/query` e `executar_sql` não existem mais no código.
 
 Isso fez parte do aprendizado: a skill é só Markdown, então migrar de ferramenta custou apenas copiar a pasta para o caminho que o outro agente lê.
 
@@ -107,7 +108,7 @@ Antes de criar a skill, li o código dos três projetos e documentei os problema
 ### Estrutura
 
 ```
-.claude/skills/refactor-arch/          (e .agents/skills/refactor-arch/ nos projetos 2 e 3, para o Codex)
+.claude/skills/refactor-arch/          (e .agents/skills/refactor-arch/ nos três projetos, para o Codex)
 ├── SKILL.md
 └── references/
     ├── project-analysis.md            # Fase 1: heurísticas de linguagem, framework, banco e arquitetura
@@ -123,6 +124,7 @@ Antes de criar a skill, li o código dos três projetos e documentei os problema
 - **Fases sequenciais com portões de segurança.** As Fases 1 e 2 são **somente leitura** (a única escrita permitida é salvar o relatório). A Fase 2 termina com a pergunta "Deseja prosseguir com a Fase 3? [s/n]" e a skill **não altera nenhum arquivo do projeto** sem resposta afirmativa. Se eu pedir ajustes, ela atualiza o relatório e pergunta de novo.
 - **Evidência obrigatória.** Todo achado precisa de arquivo e linhas reais, conferidos lendo o arquivo. A skill é instruída a nunca inventar linhas nem problemas.
 - **Refatoração conservadora.** A Fase 3 aplica **somente** os padrões (PB-xx) dos achados que eu confirmei, prefere **mover** código a reescrevê-lo, preserva URLs, métodos e formato das respostas e **não faz `git commit`** (eu reviso com `git diff` e commito).
+- **Recomendação aplicada por inteiro.** Se a recomendação do achado é remover ou eliminar algo (por exemplo, um endpoint que executa SQL arbitrário), a Fase 3 remove em vez de apenas proteger, e a validação confere que o código apontado deixou de existir. Essa regra veio do retorno da correção (ver seção 1).
 - **Validação obrigatória.** Antes de refatorar, a skill registra uma linha de base (boot e resposta dos endpoints GET). Depois, valida: boot sem erros, endpoints respondendo como na linha de base, rotas protegidas com e sem token e nova busca pelos sinais dos achados CRITICAL e HIGH. Rotas destrutivas nunca são chamadas com credenciais válidas.
 - **Adaptação ao nível de organização.** Em projeto parcialmente organizado (como o `task-manager-api`), a skill reaproveita as pastas existentes em vez de recriar tudo.
 - **Relatórios na raiz do repositório.** A skill salva o relatório em `reports/audit-project-<N>.md` na raiz (descoberta com `git rev-parse --show-toplevel`).
@@ -160,6 +162,8 @@ O **playbook** tem **15 padrões de transformação** (o mínimo era 8), com exe
 | O Codex lê skills de outra pasta | Copiei a skill para `.agents/skills/refactor-arch/` |
 | Exemplos de segredos no playbook parecendo credenciais reais | Troquei por placeholders `EXAMPLE_...` |
 | Windows/PowerShell | Incluí no `SKILL.md` a regra de usar `curl.exe`/`Invoke-RestMethod` e `$env:NOME="valor"` |
+| Retorno da correção: `/admin/query` só foi protegido com token, e a função `executar_sql` continuou no código | Corrigi o PB-06 do playbook (eliminar endpoints que executam SQL arbitrário), reforcei a Fase 3 (aplicar a recomendação de cada achado por inteiro e conferir na validação), repliquei a skill nos 3 projetos e rodei de novo no projeto 1 |
+| Limite do Cursor ainda ativo na reexecução do projeto 1 | Usei o Codex (extensão no Cursor) com a skill copiada para `.agents/skills/refactor-arch/` |
 
 ---
 
@@ -169,15 +173,15 @@ O **playbook** tem **15 padrões de transformação** (o mínimo era 8), com exe
 
 | Projeto | CRITICAL | HIGH | MEDIUM | LOW | Total | Relatório |
 |---|---:|---:|---:|---:|---:|---|
-| 1 — `code-smells-project` | 4 | 4 | 6 | 4 | **18** | [`reports/audit-project-1.md`](reports/audit-project-1.md) |
+| 1 — `code-smells-project` | 2 | 5 | 4 | 0 | **11** | [`reports/audit-project-1.md`](reports/audit-project-1.md) |
 | 2 — `ecommerce-api-legacy` | 0 | 5 | 4 | 1 | **10** | [`reports/audit-project-2.md`](reports/audit-project-2.md) |
 | 3 — `task-manager-api` | 1 | 4 | 2 | 2 | **9** | [`reports/audit-project-3.md`](reports/audit-project-3.md) |
 
-Os três atingem o mínimo de 5 achados com pelo menos 1 CRITICAL ou HIGH.
+Os três atingem o mínimo de 5 achados com pelo menos 1 CRITICAL ou HIGH. O projeto 1 foi executado duas vezes; a tabela mostra a reexecução (a primeira, com 18 achados, está no histórico do Git).
 
 ### Comparação antes/depois
 
-**Projeto 1 — `code-smells-project`** (4 arquivos, ~780 linhas → 33 arquivos Python, ~1.030 linhas)
+**Projeto 1 — `code-smells-project`** (4 arquivos, ~780 linhas → 31 arquivos Python, ~800 linhas)
 
 ```
 ANTES                         DEPOIS
@@ -187,9 +191,9 @@ ANTES                         DEPOIS
 └── models.py                 ├── routes/               (admin, health, pedidos, produtos, usuarios)
                               ├── controllers/          (mesmos domínios)
                               ├── services/             (regras de negócio)
-                              ├── models/               (pedido, produto, usuario)
+                              ├── models/               (pedidos, produtos, usuarios)
                               ├── middlewares/          (auth.py, errors.py)
-                              ├── utils/                (constants, errors, pagination, serializers)
+                              ├── utils/                (errors, pagination)
                               └── .env.example
 ```
 
@@ -241,8 +245,8 @@ Legenda: `[x]` verificado nos arquivos do repositório ou nos relatórios; `[ ]`
 - [x] Relatório segue o template definido nos arquivos de referência
 - [x] Cada finding tem arquivo e linhas exatos
 - [x] Findings ordenados por severidade (CRITICAL → LOW)
-- [x] Mínimo de 5 findings identificados (18)
-- [x] Detecção de APIs deprecated incluída (observação AP-19: nenhum uso encontrado em Flask 3.1.1 / flask-cors 5.0.1)
+- [x] Mínimo de 5 findings identificados (11, na reexecução)
+- [ ] Detecção de APIs deprecated incluída *(o relatório da reexecução não traz a seção de APIs obsoletas; a verificação foi feita por mim, ver observações)*
 - [x] Skill pausa e pede confirmação antes da Fase 3
 
 **Fase 3 — Refatoração**
@@ -254,7 +258,7 @@ Legenda: `[x]` verificado nos arquivos do repositório ou nos relatórios; `[ ]`
 - [x] Error handling centralizado (`middlewares/errors.py`, `utils/errors.py`)
 - [x] Entry point claro (`app.py`)
 - [x] Aplicação inicia sem erros
-- [x] Endpoints originais respondem corretamente (validados com 41 testes sobre a versão refatorada)
+- [x] Endpoints originais respondem corretamente (reexecução: o Codex validou com banco temporário 18 combinações de método e rota e 9 casos inválidos ou de remoção, e conferi manualmente com `curl.exe`; a linha de base dos endpoints não foi registrada antes da refatoração, ver limitações)
 
 #### Projeto 2 — `ecommerce-api-legacy`
 
@@ -312,16 +316,21 @@ Legenda: `[x]` verificado nos arquivos do repositório ou nos relatórios; `[ ]`
 
 ### Logs e screenshots das aplicações rodando
 
-Testes feitos em 06/12/2026, no Windows (PowerShell), com `curl.exe`, depois da refatoração dos três projetos (Python 3.14.6 e Node.js v24).
+Testes dos projetos 2 e 3 feitos em 06/12/2026, e do projeto 1 refeitos em 10/12/2026 (depois da reexecução), no Windows (PowerShell), com `curl.exe` (Python 3.14.6 e Node.js v24).
 
-#### Projeto 1 — `code-smells-project`
+#### Projeto 1 — `code-smells-project` (reexecução)
 
 ```
 > $env:ADMIN_TOKEN = "teste123"
 > py app.py
-INFO __main__: SERVIDOR INICIADO
-INFO __main__: Rodando em http://127.0.0.1:5000
+INFO __main__: Servidor iniciado em http://127.0.0.1:5000
+ * Serving Flask app 'app'
+ * Debug mode: off
  * Running on http://127.0.0.1:5000
+
+> curl.exe -i http://127.0.0.1:5000/health
+HTTP/1.1 200 OK
+{"database":"connected","status":"ok"}
 
 > curl.exe -i http://127.0.0.1:5000/produtos
 HTTP/1.1 200 OK
@@ -331,12 +340,12 @@ HTTP/1.1 200 OK
 HTTP/1.1 401 UNAUTHORIZED
 {"erro":"Não autorizado"}
 
-> curl.exe -i http://127.0.0.1:5000/health
-HTTP/1.1 200 OK
-{"counts":{"pedidos":1,"produtos":10,"usuarios":4},"database":"connected","status":"ok","versao":"1.0.0"}
+> curl.exe -i -X POST http://127.0.0.1:5000/admin/query ...        (rota removida)
+HTTP/1.1 404 NOT FOUND
+{"erro":"The requested URL was not found on the server. ..."}
 ```
 
-A rota `/admin/reset-db`, que antes apagava o banco sem autenticação, agora recusa chamadas sem token. O `/health` deixou de expor a chave secreta, o modo debug e o caminho do banco.
+O ponto do retorno da correção está resolvido: `/admin/query` agora responde 404 porque a rota deixou de existir, e a busca por `executar_sql` e `admin/query` nos arquivos `.py` e `.md` do projeto (fora de `.claude`, `.agents` e `reports`) não encontrou ocorrências. A rota `/admin/reset-db` recusa chamadas sem token. O `/health` passou a devolver só o estado da aplicação e do banco (não expõe mais a chave secreta, o modo debug nem o caminho do banco, e os campos `counts` e `versao` da versão anterior deixaram de existir). O debug está desligado por padrão.
 
 #### Projeto 2 — `ecommerce-api-legacy`
 
@@ -393,17 +402,18 @@ As rotas de tarefas exigem token (`401` sem ele, `200` com ele). O cadastro e o 
 
 ### Observações sobre o comportamento da skill em stacks diferentes
 
-- **Projeto 1 (monolito Python):** foi o caso mais "óbvio" para o catálogo e gerou o maior relatório (18 achados, 4 CRITICAL). A Fase 3 criou a estrutura MVC do zero.
+- **Projeto 1 (monolito Python):** foi o caso mais "óbvio" para o catálogo. Na primeira execução (Cursor) gerou o maior relatório (18 achados, 4 CRITICAL); na reexecução (Codex, com a skill corrigida) gerou 11 achados (2 CRITICAL, 0 LOW). A mesma skill produziu relatórios de tamanhos diferentes com agentes diferentes, e em ambos o `/admin/query` aparece como CRITICAL. A Fase 3 criou a estrutura MVC do zero e, na reexecução, removeu o endpoint de SQL arbitrário por inteiro.
 - **Projeto 2 (monolito Node.js):** a skill funcionou em outra linguagem sem mudar os arquivos de referência. Foi bem em segredos, rotas sem autenticação, God Class e N+1 com callbacks (AP-16). Porém classificou os segredos fixos como HIGH, e o relatório ficou com 10 achados e **0 CRITICAL**, bem abaixo da minha análise manual (12 achados, 2 CRITICAL): o número do cartão no log (que eu tinha como CRITICAL) não virou um achado próprio.
 - **Projeto 3 (Python já organizado):** a skill reconheceu que a separação em pastas era só de fachada e acrescentou `controllers/`, `middlewares/` e serviços, em vez de recriar tudo. Teve o menor número de achados (9 contra 14 na análise manual).
+- **APIs obsoletas (AP-19) no projeto 1:** o relatório da reexecução não trouxe a seção de APIs obsoletas, embora a skill peça essa verificação. Conferi manualmente com uma busca por `before_first_request`, `utcnow`, `.query.get(`, `JSON_AS_ASCII`, `json_encoder` e `JSONEncoder` no código original (commit `e91494f`) e no refatorado, e não houve ocorrências. Essa verificação é minha, não da skill.
 - **Em geral:** a skill é mais confiável em segurança e estrutura do que em achados "pequenos" (código morto, validação duplicada, regra repetida), que ela encontrou menos que na análise manual.
 
 ### Limitações conhecidas
 
 - **Projeto 3:** `datetime.utcnow()` (obsoleto desde o Python 3.12) continua em `controllers/task_controller.py`, `services/` e `seed.py`; a auditoria não gerou a seção de APIs obsoletas.
 - **Projeto 3:** o CORS continua aberto até as origens permitidas serem definidas (documentado no README do projeto). Hashes MD5 já existentes não são migrados automaticamente (exigem redefinição de senha).
-- **Projeto 1:** a Fase 3 foi interrompida pelo limite do Cursor; o resumo final da skill não foi emitido e a validação final foi feita por fora do agente.
-- **Projetos 2 e 3:** a cópia do playbook em `.agents/` do projeto 3 ficou com problema de codificação de acentos; a cópia em `.claude/` está correta.
+- **Projeto 1:** a primeira execução (Cursor) foi interrompida pelo limite de uso; a reexecução (Codex) concluiu as três fases. Nela, a linha de base dos endpoints não foi registrada antes da refatoração, então a validação confirma o comportamento depois das mudanças, mas não compara com os status anteriores. O relatório da reexecução também não traz a seção de APIs obsoletas (ver observações).
+- **Projetos 2 e 3:** foram executados com a versão anterior da skill (antes da correção do PB-06 e da Fase 3). A correção foi replicada nas cópias dos três projetos, mas esses dois projetos não foram refatorados de novo; pela análise manual, nenhum deles tem endpoint que execute SQL arbitrário. A cópia do playbook em `.agents/` do projeto 3, que tinha problema de codificação de acentos, foi substituída pela versão unificada.
 
 ---
 
@@ -488,7 +498,8 @@ O que conferir em todos: a aplicação inicia sem erros, os endpoints originais 
 │   ├── audit-project-2.md
 │   └── audit-project-3.md
 ├── code-smells-project/                  # Projeto 1 (refatorado)
-│   └── .claude/skills/refactor-arch/
+│   ├── .claude/skills/refactor-arch/
+│   └── .agents/skills/refactor-arch/     # cópia para o Codex
 ├── ecommerce-api-legacy/                 # Projeto 2 (refatorado)
 │   ├── .claude/skills/refactor-arch/
 │   └── .agents/skills/refactor-arch/     # cópia para o Codex

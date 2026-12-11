@@ -1,10 +1,9 @@
-from flask import Blueprint
-from controllers import pedidos as controller
+from controllers import pedidos
 
-bp = Blueprint("pedidos", __name__)
 
-bp.add_url_rule("/pedidos", "criar_pedido", controller.criar_pedido, methods=["POST"])
-bp.add_url_rule("/pedidos", "listar_todos_pedidos", controller.listar_todos_pedidos, methods=["GET"])
-bp.add_url_rule("/pedidos/usuario/<int:usuario_id>", "listar_pedidos_usuario", controller.listar_pedidos_usuario, methods=["GET"])
-bp.add_url_rule("/pedidos/<int:pedido_id>/status", "atualizar_status_pedido", controller.atualizar_status_pedido, methods=["PUT"])
-bp.add_url_rule("/relatorios/vendas", "relatorio_vendas", controller.relatorio_vendas, methods=["GET"])
+def register_order_routes(app):
+    app.add_url_rule("/pedidos", "criar_pedido", pedidos.criar_pedido, methods=["POST"])
+    app.add_url_rule("/pedidos", "listar_todos_pedidos", pedidos.listar_todos_pedidos, methods=["GET"])
+    app.add_url_rule("/pedidos/usuario/<int:user_id>", "listar_pedidos_usuario", pedidos.listar_pedidos_usuario, methods=["GET"])
+    app.add_url_rule("/pedidos/<int:order_id>/status", "atualizar_status_pedido", pedidos.atualizar_status_pedido, methods=["PUT"])
+    app.add_url_rule("/relatorios/vendas", "relatorio_vendas", pedidos.relatorio_vendas, methods=["GET"])

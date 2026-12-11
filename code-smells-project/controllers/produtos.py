@@ -1,48 +1,43 @@
-from flask import request, jsonify
-from services import produto_service
-from utils.errors import AppError
-from utils.pagination import from_request
+from flask import jsonify, request
+
+from services import produtos as product_service
+from utils.pagination import get_pagination
 
 
 def listar_produtos():
-    page, per_page = from_request()
-    produtos = produto_service.listar(page, per_page)
-    return jsonify({"dados": produtos, "sucesso": True}), 200
+    page, per_page = get_pagination()
+    products = product_service.listar(page, per_page)
+    return jsonify({"dados": products, "sucesso": True}), 200
 
 
-def buscar_produto(id):
-    produto = produto_service.buscar_por_id(id)
-    return jsonify({"dados": produto, "sucesso": True}), 200
+def buscar_produto(product_id):
+    product = product_service.buscar_por_id(product_id)
+    if product:
+        return jsonify({"dados": product, "sucesso": True}), 200
+    return jsonify({"erro": "Produto não encontrado", "sucesso": False}), 404
 
 
 def criar_produto():
-    dados = request.get_json()
-    produto_id = produto_service.criar(dados)
-    return jsonify({"dados": {"id": produto_id}, "sucesso": True, "mensagem": "Produto criado"}), 201
+    product_id = product_service.criar(request.get_json(silent=True))
+    return jsonify({"dados": {"id": product_id}, "sucesso": True, "mensagem": "Produto criado"}), 201
 
 
-def atualizar_produto(id):
-    dados = request.get_json()
-    produto_service.atualizar(id, dados)
+def atualizar_produto(product_id):
+    if not product_service.atualizar(product_id, request.get_json(silent=True)):
+        return jsonify({"erro": "Produto não encontrado"}), 404
     return jsonify({"sucesso": True, "mensagem": "Produto atualizado"}), 200
 
 
-def deletar_produto(id):
-    produto_service.deletar(id)
+def deletar_produto(product_id):
+    if not product_service.deletar(product_id):
+        return jsonify({"erro": "Produto não encontrado"}), 404
     return jsonify({"sucesso": True, "mensagem": "Produto deletado"}), 200
 
 
 def buscar_produtos():
-    termo = request.args.get("q", "")
-    categoria = request.args.get("categoria", None)
-    preco_min = request.args.get("preco_min", None)
-    preco_max = request.args.get("preco_max", None)
-    try:
-        if preco_min:
-            preco_min = float(preco_min)
-        if preco_max:
-            preco_max = float(preco_max)
-    except (TypeError, ValueError):
-        raise AppError("Parâmetro de preço inválido")
-    resultados = produto_service.buscar(termo, categoria, preco_min, preco_max)
-    return jsonify({"dados": resultados, "total": len(resultados), "sucesso": True}), 200
+    page, per_page = get_pagination()
+    results, total = product_service.buscar(
+        request.args.get("q", ""), request.args.get("categoria"),
+        request.args.get("preco_min"), request.args.get("preco_max"), page, per_page,
+    )
+    return jsonify({"dados": results, "total": total, "sucesso": True}), 200

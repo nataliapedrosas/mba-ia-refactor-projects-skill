@@ -1,9 +1,8 @@
-from flask import Blueprint
-from controllers import usuarios as controller
+from controllers import usuarios
 
-bp = Blueprint("usuarios", __name__)
 
-bp.add_url_rule("/usuarios", "listar_usuarios", controller.listar_usuarios, methods=["GET"])
-bp.add_url_rule("/usuarios/<int:id>", "buscar_usuario", controller.buscar_usuario, methods=["GET"])
-bp.add_url_rule("/usuarios", "criar_usuario", controller.criar_usuario, methods=["POST"])
-bp.add_url_rule("/login", "login", controller.login, methods=["POST"])
+def register_user_routes(app):
+    app.add_url_rule("/usuarios", "listar_usuarios", usuarios.listar_usuarios, methods=["GET"])
+    app.add_url_rule("/usuarios/<int:user_id>", "buscar_usuario", usuarios.buscar_usuario, methods=["GET"])
+    app.add_url_rule("/usuarios", "criar_usuario", usuarios.criar_usuario, methods=["POST"])
+    app.add_url_rule("/login", "login", usuarios.login, methods=["POST"])

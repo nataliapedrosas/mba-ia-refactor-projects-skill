@@ -1,6 +1,5 @@
-from flask import Blueprint
-from controllers import health as controller
+from controllers.health import health_check
 
-bp = Blueprint("health", __name__)
 
-bp.add_url_rule("/health", "health_check", controller.health_check, methods=["GET"])
+def register_health_routes(app):
+    app.add_url_rule("/health", "health_check", health_check, methods=["GET"])

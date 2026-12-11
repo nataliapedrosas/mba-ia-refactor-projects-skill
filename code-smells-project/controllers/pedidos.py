@@ -1,36 +1,31 @@
-from flask import request, jsonify
-from services import pedido_service
-from utils.pagination import from_request
+from flask import jsonify, request
+
+from services import pedidos as order_service
+from utils.pagination import get_pagination
 
 
 def criar_pedido():
-    dados = request.get_json()
-    resultado = pedido_service.criar(dados)
-    return jsonify({
-        "dados": resultado,
-        "sucesso": True,
-        "mensagem": "Pedido criado com sucesso",
-    }), 201
-
-
-def listar_pedidos_usuario(usuario_id):
-    page, per_page = from_request()
-    pedidos = pedido_service.listar_por_usuario(usuario_id, page, per_page)
-    return jsonify({"dados": pedidos, "sucesso": True}), 200
+    result = order_service.criar(request.get_json(silent=True))
+    return jsonify({"dados": result, "sucesso": True, "mensagem": "Pedido criado com sucesso"}), 201
 
 
 def listar_todos_pedidos():
-    page, per_page = from_request()
-    pedidos = pedido_service.listar_todos(page, per_page)
-    return jsonify({"dados": pedidos, "sucesso": True}), 200
+    page, per_page = get_pagination()
+    return jsonify({"dados": order_service.listar_todos(page, per_page), "sucesso": True}), 200
 
 
-def atualizar_status_pedido(pedido_id):
-    dados = request.get_json()
-    pedido_service.atualizar_status(pedido_id, dados)
+def listar_pedidos_usuario(user_id):
+    page, per_page = get_pagination()
+    return jsonify({"dados": order_service.listar_por_usuario(user_id, page, per_page), "sucesso": True}), 200
+
+
+def atualizar_status_pedido(order_id):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"erro": "Status inválido"}), 400
+    order_service.atualizar_status(order_id, data.get("status", ""))
     return jsonify({"sucesso": True, "mensagem": "Status atualizado"}), 200
 
 
 def relatorio_vendas():
-    relatorio = pedido_service.relatorio_vendas()
-    return jsonify({"dados": relatorio, "sucesso": True}), 200
+    return jsonify({"dados": order_service.relatorio_vendas(), "sucesso": True}), 200

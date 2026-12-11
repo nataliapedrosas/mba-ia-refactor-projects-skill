@@ -1,26 +1,28 @@
-from flask import request, jsonify
-from services import usuario_service
-from utils.pagination import from_request
+from flask import jsonify, request
+
+from services import usuarios as user_service
+from utils.pagination import get_pagination
 
 
 def listar_usuarios():
-    page, per_page = from_request()
-    usuarios = usuario_service.listar(page, per_page)
-    return jsonify({"dados": usuarios, "sucesso": True}), 200
+    page, per_page = get_pagination()
+    return jsonify({"dados": user_service.listar(page, per_page), "sucesso": True}), 200
 
 
-def buscar_usuario(id):
-    usuario = usuario_service.buscar_por_id(id)
-    return jsonify({"dados": usuario, "sucesso": True}), 200
+def buscar_usuario(user_id):
+    user = user_service.buscar_por_id(user_id)
+    if user:
+        return jsonify({"dados": user, "sucesso": True}), 200
+    return jsonify({"erro": "Usuário não encontrado"}), 404
 
 
 def criar_usuario():
-    dados = request.get_json()
-    usuario_id = usuario_service.criar(dados)
-    return jsonify({"dados": {"id": usuario_id}, "sucesso": True}), 201
+    user_id = user_service.criar(request.get_json(silent=True))
+    return jsonify({"dados": {"id": user_id}, "sucesso": True}), 201
 
 
 def login():
-    dados = request.get_json()
-    usuario = usuario_service.login(dados)
-    return jsonify({"dados": usuario, "sucesso": True, "mensagem": "Login OK"}), 200
+    user = user_service.login(request.get_json(silent=True))
+    if user:
+        return jsonify({"dados": user, "sucesso": True, "mensagem": "Login OK"}), 200
+    return jsonify({"erro": "Email ou senha inválidos", "sucesso": False}), 401

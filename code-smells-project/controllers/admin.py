@@ -1,11 +1,8 @@
-from flask import request, jsonify
-from services import admin_service
+from flask import jsonify
+
+from services.admin import reset_database as reset_database_service
 
 
 def reset_database():
-    return jsonify(admin_service.resetar_banco()), 200
-
-
-def executar_query():
-    dados = request.get_json()
-    return jsonify(admin_service.executar_query(dados)), 200
+    reset_database_service()
+    return jsonify({"mensagem": "Banco de dados resetado", "sucesso": True}), 200

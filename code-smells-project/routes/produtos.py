@@ -1,11 +1,10 @@
-from flask import Blueprint
-from controllers import produtos as controller
+from controllers import produtos
 
-bp = Blueprint("produtos", __name__)
 
-bp.add_url_rule("/produtos", "listar_produtos", controller.listar_produtos, methods=["GET"])
-bp.add_url_rule("/produtos/busca", "buscar_produtos", controller.buscar_produtos, methods=["GET"])
-bp.add_url_rule("/produtos/<int:id>", "buscar_produto", controller.buscar_produto, methods=["GET"])
-bp.add_url_rule("/produtos", "criar_produto", controller.criar_produto, methods=["POST"])
-bp.add_url_rule("/produtos/<int:id>", "atualizar_produto", controller.atualizar_produto, methods=["PUT"])
-bp.add_url_rule("/produtos/<int:id>", "deletar_produto", controller.deletar_produto, methods=["DELETE"])
+def register_product_routes(app):
+    app.add_url_rule("/produtos", "listar_produtos", produtos.listar_produtos, methods=["GET"])
+    app.add_url_rule("/produtos/busca", "buscar_produtos", produtos.buscar_produtos, methods=["GET"])
+    app.add_url_rule("/produtos/<int:product_id>", "buscar_produto", produtos.buscar_produto, methods=["GET"])
+    app.add_url_rule("/produtos", "criar_produto", produtos.criar_produto, methods=["POST"])
+    app.add_url_rule("/produtos/<int:product_id>", "atualizar_produto", produtos.atualizar_produto, methods=["PUT"])
+    app.add_url_rule("/produtos/<int:product_id>", "deletar_produto", produtos.deletar_produto, methods=["DELETE"])
